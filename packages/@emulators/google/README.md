@@ -75,6 +75,8 @@ npm install @emulators/google
 - `PUT /drive/v3/files/:fileId` — update file content
 - `POST /upload/drive/v3/files` — upload file
 
+Request `fields=size,md5Checksum,sha256Checksum` for uploaded Drive blobs. For `alt=media`, a single byte range such as `Range: bytes=0-1023` returns HTTP 206 with `Content-Range`. Open-ended and suffix ranges are supported. Invalid, multiple or unsatisfiable ranges return HTTP 416.
+
 ## Auth
 
 Standard OAuth 2.0 authorization code flow. Configure clients in the seed config.

@@ -92,12 +92,28 @@ export function driveRoutes({ app, store }: RouteContext): void {
 
     const url = new URL(c.req.url);
     if (url.searchParams.get("alt") === "media") {
-      return new Response(item.data ? Buffer.from(item.data, "base64url") : Buffer.alloc(0), {
-        status: 200,
-        headers: {
-          "Content-Type": item.mime_type,
-        },
-      });
+      const bytes = Buffer.from(item.data ?? "", "base64url");
+      const range = c.req.header("Range");
+      const headers = new Headers({ "Content-Type": item.mime_type, "Accept-Ranges": "bytes" });
+      if (range === undefined) {
+        headers.set("Content-Length", String(bytes.length));
+        return new Response(bytes, { headers });
+      }
+      const match = /^bytes=(\d*)-(\d*)$/i.exec(range.trim());
+      const start = match?.[1] ? Number(match[1]) : Math.max(0, bytes.length - Number(match?.[2]));
+      const end = match?.[1] && match[2] ? Math.min(Number(match[2]), bytes.length - 1) : bytes.length - 1;
+      if (!match || start > end) {
+        return new Response(null, {
+          status: 416,
+          headers: {
+            "Accept-Ranges": "bytes",
+            "Content-Range": `bytes */${bytes.length}`,
+          },
+        });
+      }
+      headers.set("Content-Range", `bytes ${start}-${end}/${bytes.length}`);
+      headers.set("Content-Length", String(end - start + 1));
+      return new Response(bytes.subarray(start, end + 1), { status: 206, headers });
     }
 
     return c.json(formatDriveItemResource(item, url.searchParams.get("fields")));

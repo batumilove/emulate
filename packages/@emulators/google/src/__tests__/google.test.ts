@@ -1280,6 +1280,50 @@ describe("Google plugin integration", () => {
     expect(Buffer.from(await mediaRes.arrayBuffer())).toEqual(Buffer.from(uploadedContent));
   });
 
+  it("returns blob checksums and single byte ranges, including empty and updated files", async () => {
+    const response = await app.request(`${base}/upload/drive/v3/files?uploadType=media`, {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/octet-stream" }),
+      body: new Uint8Array([0, 255, 66, 128, 10, 13, 127]),
+    });
+    const { id } = (await response.json()) as { id: string };
+    const url = `${base}/drive/v3/files/${id}`;
+    const metadata = async () =>
+      (await app.request(url + "?fields=size,sha256Checksum,md5Checksum", { headers: authHeaders() })).json();
+    expect(await metadata()).toEqual({
+      size: "7",
+      md5Checksum: "27405a0875ef90e1fbaff018bf86eef3",
+      sha256Checksum: "ef775cb9b6dc89bd1f8298c37d87a36248e6a884cf1d075dce19cb3cfe2904dc",
+    });
+    const get = (Range: string) => app.request(url + "?alt=media", { headers: authHeaders({ Range }) });
+    for (const [range, header, expected] of [
+      ["bytes=1-3", "bytes 1-3/7", [255, 66, 128]],
+      ["bytes=5-", "bytes 5-6/7", [13, 127]],
+      ["bytes=-1", "bytes 6-6/7", [127]],
+      ["bytes=6-99", "bytes 6-6/7", [127]],
+    ] as const) {
+      const res = await get(range);
+      expect(res.status).toBe(206);
+      expect(res.headers.get("Content-Range")).toBe(header);
+      expect(res.headers.get("Content-Length")).toBe(String(expected.length));
+      expect(res.headers.get("Accept-Ranges")).toBe("bytes");
+      expect([...new Uint8Array(await res.arrayBuffer())]).toEqual(expected);
+    }
+    for (const range of ["bytes=7-", "bytes=3-2", "bytes=-0", "bytes=0-1,3-4", "bytes=-", "invalid"]) {
+      const res = await get(range);
+      expect(res.status).toBe(416);
+      expect(res.headers.get("Content-Range")).toBe("bytes */7");
+    }
+    const update = await app.request(`${base}/upload/drive/v3/files/${id}?uploadType=media`, {
+      method: "PATCH",
+      headers: authHeaders({ "Content-Type": "application/octet-stream" }),
+      body: new Uint8Array(0),
+    });
+    expect(update.status).toBe(200);
+    expect(await metadata()).toMatchObject({ size: "0", md5Checksum: "d41d8cd98f00b204e9800998ecf8427e" });
+    expect((await get("bytes=0-")).status).toBe(416);
+  });
+
   it("rejects malformed Drive multipart uploads", async () => {
     const boundary = "bad-drive-upload-boundary";
     const uploadRes = await app.request(`${base}/upload/drive/v3/files?uploadType=multipart`, {

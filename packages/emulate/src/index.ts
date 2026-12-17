@@ -75,6 +75,8 @@ Global catalog:
   and a usage record at /_emulate/openai/usage.
   Miro emulates the Miro MCP server at / and its OAuth server. Its HS256 ID
   tokens omit nonce like real Miro; seed miro.id_token_nonce: echo to change it.
+  Google Drive blobs support md5Checksum and sha256Checksum fields and single
+  byte ranges on alt=media requests (206 or 416).
   Google OIDC tokens use RS256; verify them with the instance /oauth2/v3/certs.
   Gmail users.watch pushes to Pub/Sub push subscriptions set with the
   pubsub_push_subscriptions seed field or /_emulate/google/pubsub/subscriptions,

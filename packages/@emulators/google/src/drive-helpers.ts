@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { generateUid, normalizeLimit, parseOffset } from "./helpers.js";
 import type { GoogleDriveItem } from "./entities.js";
 import type { GoogleStore } from "./store.js";
@@ -156,7 +157,17 @@ export function updateDriveItemRecord(
 }
 
 export function formatDriveItemResource(item: GoogleDriveItem, fields?: string | null) {
+  const requestedFields = parseDriveFields(fields);
+  const all = fields?.trim() === "*";
+  const checksum = (name: string, algorithm: string) =>
+    item.data !== null &&
+    !item.mime_type.startsWith("application/vnd.google-apps.") &&
+    (all || requestedFields?.includes(name))
+      ? createHash(algorithm).update(item.data, "base64url").digest("hex")
+      : undefined;
   const resource = {
+    md5Checksum: checksum("md5Checksum", "md5"),
+    sha256Checksum: checksum("sha256Checksum", "sha256"),
     kind: "drive#file",
     id: item.google_id,
     name: item.name,
@@ -168,8 +179,7 @@ export function formatDriveItemResource(item: GoogleDriveItem, fields?: string |
     size: item.size != null ? String(item.size) : undefined,
     trashed: item.trashed || undefined,
   };
-  const requestedFields = parseDriveFields(fields);
-  const fieldNames = requestedFields ?? ["kind", "id", "name", "mimeType"];
+  const fieldNames = all ? Object.keys(resource) : (requestedFields ?? ["kind", "id", "name", "mimeType"]);
 
   return Object.fromEntries(
     fieldNames

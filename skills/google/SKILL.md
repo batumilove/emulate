@@ -532,6 +532,8 @@ curl -X POST http://localhost:4002/calendar/v3/freeBusy \
 
 ### Files
 
+Request `fields=size,md5Checksum,sha256Checksum` for uploaded Drive blobs. For `alt=media`, a single byte range such as `Range: bytes=0-1023` returns HTTP 206 with `Content-Range`. Open-ended and suffix ranges are supported. Invalid, multiple or unsatisfiable ranges return HTTP 416.
+
 ```bash
 # List files (with query filter, pagination, ordering)
 curl "http://localhost:4002/drive/v3/files?q='root'+in+parents&pageSize=20" \

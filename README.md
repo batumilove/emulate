@@ -936,6 +936,8 @@ OAuth 2.0, OpenID Connect, and mutable Google Workspace-style surfaces for local
 - `GET /calendar/v3/users/:userId/calendarList`, `GET /calendar/v3/calendars/:calendarId/events`, `POST /calendar/v3/calendars/:calendarId/events`, `DELETE /calendar/v3/calendars/:calendarId/events/:eventId`, `POST /calendar/v3/freeBusy`
 - `GET /drive/v3/files`, `GET /drive/v3/files/:fileId`, `POST /drive/v3/files`, `PATCH /drive/v3/files/:fileId`, `PUT /drive/v3/files/:fileId`, `DELETE /drive/v3/files/:fileId`, `POST /upload/drive/v3/files`
 
+Request `fields=size,md5Checksum,sha256Checksum` for uploaded Drive blobs. For `alt=media`, a single byte range such as `Range: bytes=0-1023` returns HTTP 206 with `Content-Range`. Open-ended and suffix ranges are supported. Invalid, multiple or unsatisfiable ranges return HTTP 416.
+
 Gmail push: `users.watch` notifies the topic's Cloud Pub/Sub push subscriptions after a matching mailbox change (`labelIds` with `INCLUDE` or `EXCLUDE`), at most once a second per user, as Gmail does. Pub/Sub is not emulated, so configure push subscriptions with the `pubsub_push_subscriptions` seed field or `POST /_emulate/google/pubsub/subscriptions`:
 
 ```yaml
